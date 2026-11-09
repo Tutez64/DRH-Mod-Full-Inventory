@@ -5,6 +5,7 @@ import account.InventoryBaseInfo;
 import account.ItemInfo;
 import openfl.Vector;
 import openfl.display.MovieClip;
+import openfl.text.TextField;
 import uI.inventory.UIInventory;
 
 /**
@@ -30,6 +31,9 @@ class View {
 
 	var inventory:UIInventory;
 
+	/** What the weapon storage holds and its limit, left of the Add Storage button. */
+	var usage:TextField;
+
 	public function new(inventory:UIInventory) {
 		this.inventory = inventory;
 	}
@@ -50,6 +54,41 @@ class View {
 		if (inventory.mCurrentTab == "WEAPON")
 			paginate(rebuilt, pages);
 		decorate();
+		showUsage();
+	}
+
+	/**
+	 * The storage as the game counts it, to know how much to clear: unequipped weapons and chest stacks,
+	 * against the limit. Past it, the server refuses what needs room, such as an ascension.
+	 */
+	function showUsage():Void {
+		var button = inventory.mAddStorageButton;
+		if (button == null || button.root.parent == null)
+			return;
+		if (usage == null) {
+			var style = button.label;
+			usage = new TextField();
+			usage.embedFonts = style.embedFonts;
+			usage.defaultTextFormat = style.defaultTextFormat;
+			usage.filters = style.filters;
+			usage.selectable = false;
+			usage.mouseEnabled = false;
+		}
+		if (usage.parent != button.root.parent)
+			button.root.parent.addChild(usage);
+		usage.visible = button.visible;
+		if (!usage.visible)
+			return;
+		var account = inventory.mDBFacade.dbAccountInfo.inventoryInfo;
+		var text = Std.int(account.unequippedWeaponCount) + " / " + Std.int(account.storageLimitWeapon);
+		if (usage.text != text) {
+			usage.text = text;
+			usage.width = usage.textWidth + 4;
+			usage.height = usage.textHeight + 4;
+		}
+		var bounds = button.root.getBounds(button.root.parent);
+		usage.x = bounds.left - 8 - usage.width;
+		usage.y = bounds.top + (bounds.height - usage.height) / 2;
 	}
 
 	function paginate(rebuilt:Bool, pages:Int):Void {
