@@ -1,7 +1,7 @@
 {
   "id": "full_inventory",
   "name": "Full Inventory",
-  "description": "See your whole inventory, even past its storage limit, with identical chests stacked into one slot.",
+  "description": "See your whole inventory past its storage limit, stack identical chests, and open chests or unequip weapons when full.",
   "version": "0.1.1",
   "author": "Tutez",
   "api": "1.0",
