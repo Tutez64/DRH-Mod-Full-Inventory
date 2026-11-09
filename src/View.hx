@@ -22,11 +22,8 @@ import uI.inventory.UIInventory;
 class View {
 	static inline final PER_PAGE = 15;
 
-	/** The list `counts` is for. */
+	/** The list last stacked. */
 	var weapons:Vector<InventoryBaseInfo>;
-
-	/** Each chest kept for a stack of more than one, and its size. */
-	var counts:haxe.ds.ObjectMap<ChestInfo, Int> = new haxe.ds.ObjectMap();
 
 	/** The weapon tab's page shown last frame, -1 before the first. */
 	var page:Int = -1;
@@ -87,17 +84,17 @@ class View {
 			frames.push(new MovieClip());
 	}
 
-	/** Keeps one chest per kind, a new one if any, at the place of the first. */
+	/**
+	 * Keeps one chest per kind, a new one if any, at the place of the first. The game stacks up to 99
+	 * chests in one: the others of the kind are still the account's, counted by `decorate`.
+	 */
 	function stack(list:Vector<InventoryBaseInfo>):Void {
-		counts = new haxe.ds.ObjectMap();
 		var kept:Array<InventoryBaseInfo> = [];
 		var slotOf:Map<Int, Int> = new Map();
-		var sizes:Array<Int> = [];
 		for (info in list) {
 			var chest = Std.downcast(info, ChestInfo);
 			if (chest == null || chest.isFromDungeonSummary()) {
 				kept.push(info);
-				sizes.push(1);
 				continue;
 			}
 			var kind = Std.int(chest.gmId);
@@ -105,19 +102,13 @@ class View {
 			if (slot == null) {
 				slotOf.set(kind, kept.length);
 				kept.push(chest);
-				sizes.push(1);
-				continue;
-			}
-			sizes[slot]++;
-			if (chest.isNew && !kept[slot].isNew)
+			} else if (chest.isNew && !kept[slot].isNew) {
 				kept[slot] = chest;
+			}
 		}
 		list.splice(0, list.length);
-		for (i in 0...kept.length) {
-			list.push(kept[i]);
-			if (sizes[i] > 1)
-				counts.set(cast kept[i], sizes[i]);
-		}
+		for (info in kept)
+			list.push(info);
 	}
 
 	/** Entries before `end` that the pages count: the game skips equipped ones. */
@@ -131,13 +122,15 @@ class View {
 
 	/**
 	 * The slot frames as the game means them: shown below its element count (the storage limit, for
-	 * weapons), or all when it is 0; past it, where a slot is filled. And each stack's count.
+	 * weapons), or all when it is 0; past it, where a slot is filled. And each stack's count: every
+	 * chest of its kind the account has, read as it changes, since opening one does not rebuild the list.
 	 */
 	function decorate():Void {
 		var items = inventory.mItems;
 		var frames = inventory.mInventoryGridElements;
 		var elements = Std.int(inventory.numElementsInCurrentCategory());
 		var start = Std.int(inventory.mCurrentPage) * PER_PAGE;
+		var account = inventory.mDBFacade.dbAccountInfo.inventoryInfo;
 		for (i in 0...items.length) {
 			var item = items[i];
 			var filled = item.root.visible && item.mInfo != null;
@@ -147,8 +140,8 @@ class View {
 			if (chest == null)
 				continue;
 			var label = item.mStackCountLabel;
-			var count = counts.get(chest);
-			if (count != null) {
+			var count = chest.isFromDungeonSummary() ? Std.int(chest.count) : Std.int(account.chestCountOfType(chest.gmId));
+			if (count > 1) {
 				var text = "x" + count;
 				if (label.text != text)
 					label.text = text;
