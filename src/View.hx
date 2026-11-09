@@ -3,7 +3,9 @@ package mods.full_inventory;
 import account.ChestInfo;
 import account.InventoryBaseInfo;
 import account.ItemInfo;
+import brain.utils.TextUtil;
 import facade.DBFacade;
+import facade.GameMasterLocale;
 import openfl.Vector;
 import openfl.display.MovieClip;
 import openfl.text.TextField;
@@ -61,6 +63,28 @@ class View {
 		decorate();
 		showUsage();
 		openWhenFull();
+		countOnCards();
+	}
+
+	/**
+	 * The chest card's title, the chest's name and its count, as `decorate` counts it: the game counts the
+	 * stack of 99 the slot shows, not the chests of the kind the mod stacks there.
+	 */
+	function countOnCards():Void {
+		var account = inventory.mDBFacade.dbAccountInfo.inventoryInfo;
+		for (card in [inventory.mChestCard, inventory.mConsumableChestCard]) {
+			var chest = card == null ? null : card.mChestInfo;
+			if (chest == null || chest.isFromDungeonSummary() || chest.gmChestInfo == null)
+				continue;
+			var label = Std.downcast(card.mChestCardMC.getChildByName("label"), TextField);
+			if (label == null)
+				continue;
+			var name = GameMasterLocale.getGameMasterSubString("CHEST_NAME", chest.gmChestInfo.Rarity);
+			var count = Std.int(account.chestCountOfType(chest.gmId));
+			var text = count > 1 ? name + " x" + count : name;
+			if (StringTools.rtrim(label.text) != text)
+				TextUtil.setText(label, text);
+		}
 	}
 
 	/**
