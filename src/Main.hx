@@ -23,6 +23,9 @@ class Main extends Mod {
 
 	var views:haxe.ds.ObjectMap<UIInventory, View> = new haxe.ds.ObjectMap();
 
+	/** The summary's chest popup buttons' callbacks set here, so each is wrapped once. */
+	var ours:Array<Dynamic> = [];
+
 	override public function init(ctx:Context):Void {
 		var core = ctx.core;
 		core.onStateEnter(function(_:StateMachine, state:State) {
@@ -42,13 +45,30 @@ class Main extends Mod {
 				return;
 			views.remove(@:privateAccess summary.mUIInventory);
 			summary = null;
+			ours = [];
 		});
 		ctx.overlay.addEventListener(Event.EXIT_FRAME, function(_) {
 			if (town != null)
 				fix(@:privateAccess town.mUIInventory);
-			if (summary != null)
+			if (summary != null) {
 				fix(@:privateAccess summary.mUIInventory);
+				keepWhenFull();
+			}
 		});
+	}
+
+	/**
+	 * The popup of a chest just won lets it be kept or opened with a full storage, as `View` lets the
+	 * chests of an inventory: its Keep and Open buttons check for a free slot first.
+	 */
+	function keepWhenFull():Void {
+		var popup = @:privateAccess summary.mTreasureFoundPopup;
+		if (popup == null)
+			return;
+		var facade = @:privateAccess summary.mDBFacade;
+		for (button in [@:privateAccess popup.mKeepButton, @:privateAccess popup.mOpenButton])
+			if (button != null)
+				button.releaseCallback = View.roomyCallback(facade, button.releaseCallback, false, ours);
 	}
 
 	function fix(inventory:UIInventory):Void {

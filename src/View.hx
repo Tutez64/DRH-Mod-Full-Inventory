@@ -3,6 +3,7 @@ package mods.full_inventory;
 import account.ChestInfo;
 import account.InventoryBaseInfo;
 import account.ItemInfo;
+import facade.DBFacade;
 import openfl.Vector;
 import openfl.display.MovieClip;
 import openfl.text.TextField;
@@ -35,8 +36,8 @@ class View {
 	/** What the weapon storage holds and its limit, left of the Add Storage button. */
 	var usage:TextField;
 
-	/** Each chest card's open callback, as wrapped by `openWhenFull`. */
-	var opens:haxe.ds.ObjectMap<ChestInfoCard, Dynamic> = new haxe.ds.ObjectMap();
+	/** The callbacks `openWhenFull` set, so each is wrapped once. */
+	var ours:Array<Dynamic> = [];
 
 	public function new(inventory:UIInventory) {
 		this.inventory = inventory;
@@ -63,32 +64,49 @@ class View {
 	}
 
 	/**
-	 * Lets a chest of the account open with a full storage, as before 1.0: the game then asks for a free
-	 * slot, unless the chest is the last of a stack of 99. Its check reads the storage limit, raised while
-	 * the card's open callback runs; the server still decides.
+	 * Lets a chest open, or be kept at the end of a dungeon, with a full storage, as before 1.0: the game
+	 * then asks for a free slot, unless the chest goes to a stack of 99 that is not full. Its checks read
+	 * the storage limit, raised while the chest cards' callbacks run (`roomy`); the server still decides.
 	 */
 	function openWhenFull():Void {
+		var facade = inventory.mDBFacade;
 		for (card in [inventory.mChestCard, inventory.mConsumableChestCard]) {
 			if (card == null)
 				continue;
-			var open:Dynamic = card.mOpenChestCallback;
-			if (open == null || open == opens.get(card))
-				continue;
-			var wrapper:Dynamic = function(chest:Dynamic):Void {
-				var account = inventory.mDBFacade.dbAccountInfo.inventoryInfo;
-				var limit = account.mStorageLimitWeapon;
-				account.mStorageLimitWeapon = 0x7FFFFFFF;
-				try {
-					open(chest);
-				} catch (e:Dynamic) {
-					account.mStorageLimitWeapon = limit;
-					throw e;
-				}
-				account.mStorageLimitWeapon = limit;
-			};
-			card.mOpenChestCallback = wrapper;
-			opens.set(card, wrapper);
+			card.mOpenChestCallback = roomyCallback(facade, card.mOpenChestCallback, true, ours);
+			card.mOpenChestCallbackDS = roomyCallback(facade, card.mOpenChestCallbackDS, true, ours);
+			card.mKeepChestCallbackDS = roomyCallback(facade, card.mKeepChestCallbackDS, true, ours);
 		}
+	}
+
+	/**
+	 * `callback`, taking one argument or none, run by `roomy`; as it is when it is one of `ours`, the
+	 * callbacks already wrapped, to which the wrapper is added.
+	 */
+	public static function roomyCallback(facade:DBFacade, callback:Dynamic, takesArgument:Bool, ours:Array<Dynamic>):Dynamic {
+		if (callback == null || ours.indexOf(callback) >= 0)
+			return callback;
+		var wrapper:Dynamic = takesArgument ? function(value:Dynamic):Void {
+			roomy(facade, function() callback(value));
+		} : function():Void {
+			roomy(facade, function() callback());
+		};
+		ours.push(wrapper);
+		return wrapper;
+	}
+
+	/** Runs `run` with the storage limit raised, so that the game's checks for a free slot pass. */
+	static function roomy(facade:DBFacade, run:Void->Void):Void {
+		var account = facade.dbAccountInfo.inventoryInfo;
+		var limit = account.mStorageLimitWeapon;
+		account.mStorageLimitWeapon = 0x7FFFFFFF;
+		try {
+			run();
+		} catch (e:Dynamic) {
+			account.mStorageLimitWeapon = limit;
+			throw e;
+		}
+		account.mStorageLimitWeapon = limit;
 	}
 
 	/**
