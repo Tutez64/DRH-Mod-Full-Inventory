@@ -7,6 +7,7 @@ import openfl.Vector;
 import openfl.display.MovieClip;
 import openfl.text.TextField;
 import uI.inventory.UIInventory;
+import uI.inventory.chests.ChestInfoCard;
 
 /**
  * One inventory's fix. The game rebuilds its weapon list, a new `Vector`, on each account change; a new
@@ -34,6 +35,9 @@ class View {
 	/** What the weapon storage holds and its limit, left of the Add Storage button. */
 	var usage:TextField;
 
+	/** Each chest card's open callback, as wrapped by `openWhenFull`. */
+	var opens:haxe.ds.ObjectMap<ChestInfoCard, Dynamic> = new haxe.ds.ObjectMap();
+
 	public function new(inventory:UIInventory) {
 		this.inventory = inventory;
 	}
@@ -55,6 +59,36 @@ class View {
 			paginate(rebuilt, pages);
 		decorate();
 		showUsage();
+		openWhenFull();
+	}
+
+	/**
+	 * Lets a chest of the account open with a full storage, as before 1.0: the game then asks for a free
+	 * slot, unless the chest is the last of a stack of 99. Its check reads the storage limit, raised while
+	 * the card's open callback runs; the server still decides.
+	 */
+	function openWhenFull():Void {
+		for (card in [inventory.mChestCard, inventory.mConsumableChestCard]) {
+			if (card == null)
+				continue;
+			var open:Dynamic = card.mOpenChestCallback;
+			if (open == null || open == opens.get(card))
+				continue;
+			var wrapper:Dynamic = function(chest:Dynamic):Void {
+				var account = inventory.mDBFacade.dbAccountInfo.inventoryInfo;
+				var limit = account.mStorageLimitWeapon;
+				account.mStorageLimitWeapon = 0x7FFFFFFF;
+				try {
+					open(chest);
+				} catch (e:Dynamic) {
+					account.mStorageLimitWeapon = limit;
+					throw e;
+				}
+				account.mStorageLimitWeapon = limit;
+			};
+			card.mOpenChestCallback = wrapper;
+			opens.set(card, wrapper);
+		}
 	}
 
 	/**
