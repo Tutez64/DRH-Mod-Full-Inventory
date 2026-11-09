@@ -7,7 +7,10 @@ Your inventory can hold more weapons and chests than its storage limit, but the 
 - The Weapons tab has as many pages as it needs to show everything.
 - Identical chests take a single slot, with their count, beyond the game's own stacks of 99. Opening or abandoning one acts on one chest of the stack.
 - Chests open even when your storage is full, as before 1.0, and those won at the end of a dungeon can be kept.
-- Next to Add Storage, what the storage holds against its limit, as the game counts it: unequipped weapons and stacks of chests. Past the limit, the game refuses what needs room, such as ascending a hero, even with no weapon to unequip.
+- An equipped weapon's card has its Unequip button even when your storage is full.
+- Next to Add Storage, what the storage holds against its limit, as the game counts it: unequipped weapons and stacks of chests.
 
 This also applies to the inventory at the end of a dungeon. Chests from the dungeon that just ended stay apart.
+
+The servers still refuse two things past the limit: buying weapons in the shop, and ascending a hero, even with no weapon to unequip.
 <!-- /drh:show -->

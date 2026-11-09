@@ -27,6 +27,9 @@ import uI.inventory.chests.ChestInfoCard;
 class View {
 	static inline final PER_PAGE = 15;
 
+	/** How far `roomy` raises the storage limit: more than any chest or weapon needs. */
+	static inline final RAISED = 10000;
+
 	/** The list last stacked. */
 	var weapons:Vector<InventoryBaseInfo>;
 
@@ -63,7 +66,23 @@ class View {
 		decorate();
 		showUsage();
 		openWhenFull();
+		unequipWhenFull();
 		countOnCards();
+	}
+
+	/**
+	 * Gives an equipped weapon's card its Unequip button with a full storage: the game leaves it out,
+	 * though dragging the weapon to the storage unequips it. The card is set up again by the game, the
+	 * storage limit raised.
+	 */
+	function unequipWhenFull():Void {
+		var card = inventory.mInfoCard;
+		if (card == null || card.mEquipButton == null || card.mEquipButton.visible)
+			return;
+		var item = Std.downcast(card.mInfo, ItemInfo);
+		if (item == null || item.avatarId == 0)
+			return;
+		roomy(inventory.mDBFacade, function() card.setupWeaponItemInfoUI(item));
 	}
 
 	/**
@@ -121,16 +140,16 @@ class View {
 
 	/** Runs `run` with the storage limit raised, so that the game's checks for a free slot pass. */
 	static function roomy(facade:DBFacade, run:Void->Void):Void {
-		var account = facade.dbAccountInfo.inventoryInfo;
-		var limit = account.mStorageLimitWeapon;
-		account.mStorageLimitWeapon = 0x7FFFFFFF;
+		var storage = facade.dbAccountInfo.inventoryInfo;
+		var limit = storage.mStorageLimitWeapon;
+		storage.mStorageLimitWeapon = limit + RAISED;
 		try {
 			run();
 		} catch (e:Dynamic) {
-			account.mStorageLimitWeapon = limit;
+			storage.mStorageLimitWeapon = limit;
 			throw e;
 		}
-		account.mStorageLimitWeapon = limit;
+		storage.mStorageLimitWeapon = limit;
 	}
 
 	/**
