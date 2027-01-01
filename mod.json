@@ -2,10 +2,10 @@
   "id": "full_inventory",
   "name": "Full Inventory",
   "description": "See your whole inventory past its storage limit, stack identical chests, and open chests or unequip weapons when full.",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "author": "Tutez",
   "api": "1.0",
   "entry": "Main",
   "uses": ["extends"],
-  "drh": "16-17"
+  "drh": "21-22"
 }
