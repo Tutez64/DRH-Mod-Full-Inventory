@@ -72,8 +72,8 @@ class View {
 
 	/**
 	 * Gives an equipped weapon's card its Unequip button with a full storage: the game leaves it out,
-	 * though dragging the weapon to the storage unequips it. The card is set up again by the game, the
-	 * storage limit raised.
+	 * though dragging the weapon to the storage unequips it. The game sets the button up again, the
+	 * storage limit raised, then links the card anew for the keys and the controller to reach it.
 	 */
 	function unequipWhenFull():Void {
 		var card = inventory.mInfoCard;
@@ -82,7 +82,8 @@ class View {
 		var item = Std.downcast(card.mInfo, ItemInfo);
 		if (item == null || item.avatarId == 0)
 			return;
-		roomy(inventory.mDBFacade, function() card.setupWeaponItemInfoUI(item));
+		roomy(inventory.mDBFacade, function() card.mWeaponCard.setupEquipButton(item));
+		inventory.setupInfoCardMenuNavigation();
 	}
 
 	/**
